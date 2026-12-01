@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Every layer DD draws for a flat screen (video, placeholder, subtitles) goes through this transform. For our
  * screens the result is trimmed to the TV's glass, with its edges under the bezel ({@link PanelPicture}).
- * DD internals (1.10.9), {@code require = 0}: without it a sliver of picture shows at the wall's outer edge.
+ * DD internals (1.10.11), {@code require = 0}: without it a sliver of picture shows at the wall's outer edge.
  */
 @Pseudo
 @Mixin(targets = "com.dreamdisplays.platform.client.render.DisplayPoseStack", remap = false)

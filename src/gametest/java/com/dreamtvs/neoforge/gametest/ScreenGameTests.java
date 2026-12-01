@@ -370,8 +370,8 @@ public final class ScreenGameTests {
                     BlockPos max = BlockPos.max(a, b);
                     Managed m = onlyScreen(h, 1, 1, 2, 1);
                     Direction facing = m.bounds().facing();
-                    h.assertTrue(m.display().moveTo(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
-                            DreamDisplaysBridge.toFacing(facing)) == CommandResult.OK, "external moveTo refused");
+                    h.assertTrue(m.display().moveTo(DreamDisplaysBridge.box(min, max, facing)) == CommandResult.OK,
+                            "external moveTo refused");
                     BlockState state = h.getBlockState(at(1, 1));
                     h.setBlock(at(1, 1), Blocks.AIR.defaultBlockState());
                     h.setBlock(at(2, 1), Blocks.AIR.defaultBlockState());

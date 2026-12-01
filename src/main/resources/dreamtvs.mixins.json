@@ -3,9 +3,7 @@
   "minVersion": "0.8",
   "package": "com.dreamtvs.mixin",
   "compatibilityLevel": "JAVA_${java_version}",
-  "mixins": [
-    "DisplayManagerMixin"
-  ],
+  "mixins": [],
   "client": [
     "client.DisplayPoseStackMixin",
     "client.ScreenRendererMixin",

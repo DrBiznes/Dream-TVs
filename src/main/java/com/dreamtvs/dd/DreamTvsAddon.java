@@ -48,6 +48,7 @@ public final class DreamTvsAddon implements AddonLifecycle {
         DreamTvs.LOGGER.info("Dream TVs addon enabled (side={})", context.getSide());
 
         context.own(DreamDisplaysServer.getVetoes().on(DisplayVeto.Delete.class, veto -> guard(() -> onDeleteRequested(veto))));
+        context.own(DreamDisplaysServer.getVetoes().on(DisplayVeto.Cleanup.class, veto -> guard(() -> onCleanup(veto))));
         context.own(DreamDisplaysServer.getEvents().on(ServerDisplayEvent.Removed.class, e -> guard(() -> onRemoved(e.getDisplay()))));
         context.own(DreamDisplaysServer.getEvents().on(ServerDisplayEvent.Moved.class, e -> guard(() -> onMoved(e.getDisplay()))));
         context.own(DreamDisplaysServer.getEvents().on(ServerDisplayEvent.DataChanged.class, e -> guard(() -> {
@@ -75,6 +76,15 @@ public final class DreamTvsAddon implements AddonLifecycle {
         if (ManagedIndex.contains(id)) deleteRequested.add(id);
     }
 
+    /**
+     * DD checks every screen 2 seconds after a player joins and wants to remove the ones with no base-material
+     * block (black concrete) in their box. TV walls never have one, so we keep ours; {@code ScreenSync} does its
+     * own orphan cleanup.
+     */
+    private static void onCleanup(DisplayVeto.Cleanup veto) {
+        if (DreamDisplaysBridge.isManaged(veto.getDisplay().getId())) veto.deny("Managed by Dream TVs");
+    }
+
     private static void onRemoved(ServerDisplay display) {
         boolean deliberate = deleteRequested.remove(display.getId());
         ManagedIndex.Entry entry = ManagedIndex.remove(display.getId());
@@ -88,10 +98,10 @@ public final class DreamTvsAddon implements AddonLifecycle {
         if (DreamDisplaysBridge.isSelfChange()) return;
         ManagedIndex.Entry old = ManagedIndex.get(display.getId());
         if (old == null) return;
-        DdInternals.LiveBox live = DdInternals.liveBox(display.getId());
-        if (live == null || live.facing().getAxis() == Direction.Axis.Y) {
-            // We can't tell where it went (or it's on a floor/ceiling now): stop managing it and let the TVs it
-            // left behind, if any, form again.
+        DreamDisplaysBridge.LiveBox live = DreamDisplaysBridge.liveBox(display);
+        if (live.facing().getAxis() == Direction.Axis.Y) {
+            // It's on a floor or ceiling now, which TVs can't be: stop managing it and let the TVs it left
+            // behind, if any, form again.
             DreamTvs.LOGGER.info("Screen {} was moved by another mod to a place Dream TVs can't follow; unmanaging it", display.getId());
             DreamDisplaysBridge.untag(display);
             ScreenSync.externallyRemoved(old, false);

@@ -253,7 +253,7 @@ public final class VisualTests {
     /**
      * Whether the blue bar of DD's loading picture is near the middle of its track. It crosses the screen once
      * every 1.3 seconds of {@link System#nanoTime} and is out of sight at either end, so the screenshot waits
-     * for the middle. (DD 1.10.9's {@code ScreenRenderer.renderPlaceholder}; if that changes, the bar is just
+     * for the middle. (DD 1.10.11's {@code ScreenRenderer.renderPlaceholder}; if that changes, the bar is just
      * somewhere else, or missing from some screenshots.)
      */
     private static boolean barInView() {

@@ -5,7 +5,7 @@ replaces the project plan and the compat recipes plan, which were written while 
 is still true or still open from them is here. What players need (recipes, permissions, config options) is in
 the [reference](REFERENCE.md). Requests for Dream Displays itself are in [UPSTREAM.md](UPSTREAM.md).
 
-Dream Displays is "DD" below. Everything was checked against DD **1.10.9**.
+Dream Displays is "DD" below. Everything was checked against DD **1.10.11**, the minimum version.
 
 **Contents**
 
@@ -28,9 +28,9 @@ src/main/java/com/dreamtvs/
 ├── block/        The TV blocks. Each extends ScreenBlock and has a ScreenKind.
 ├── screen/       World side: ScreenPlane, ScreenScanner, ScreenQueue, ScreenReconciler, ScreenSync, permissions.
 │   └── solve/    Pure rules, no Minecraft imports: ScreenSolver, ScreenPlanner.
-├── dd/           Everything that talks to Dream Displays: the bridge, the addon, the index, DD internals.
+├── dd/           Everything that talks to Dream Displays: the bridge, the addon, the index.
 ├── client/       Picture placement, the CRT overlay, tooltips, the settings screen, the remote.
-├── mixin/        Mixins into DD (server and client).
+├── mixin/        Mixins into DD's client renderer.
 ├── compat/       Which recipes are active (section 5).
 ├── config/       config/dreamtvs.json (server) and config/dreamtvs-client.json.
 ├── item/         The TV Remote.
@@ -154,11 +154,12 @@ The rules and nodes are in the [reference](REFERENCE.md). How they are enforced:
 - **The server API.** `DreamDisplaysServer` works on Fabric and NeoForge. We register an addon
   (`DreamTvsAddon`) once it is ready (`onReady`, because start order isn't guaranteed). All API calls go through
   `DreamDisplaysBridge`. Addons are marked experimental until DD 1.11.0, so expect changes.
-- `displays.create(owner, world, corners, facing)` skips DD's black-concrete check: the caller answers for the
+- `displays.create(owner, world, box)` (a `DisplayBox`) skips DD's black-concrete check: the caller answers for the
   wall. It returns `null` on overlap. `moveTo` resizes in place and keeps the id, link and settings. `delete()`
-  goes through `DisplayVeto.Delete`.
-- `customData` is saved with the display and synced to clients. `ServerDisplay` doesn't expose its corners or
-  facing, so the tag stores them.
+  goes through `DisplayVeto.Delete`. We deny `DisplayVeto.Cleanup` for our screens (see below).
+- `customData` is saved with the display and synced to clients. The tag stores the bounds, the creation time and
+  the kind of TV, so the index can be rebuilt without asking DD for every display. `ServerDisplay.box` (DD
+  1.10.11) gives the live blocks and facing; we read it after outside moves.
 - DD's world key is the dimension id (`minecraft:overworld`).
 - `create()` doesn't enforce DD's per-player limit; we enforce our own.
 
@@ -172,15 +173,16 @@ from Modrinth's Maven.
 
 | Problem | What we do | If a DD update breaks it |
 |---|---|---|
-| 40 ticks after any player joins, DD deletes every display with no black concrete in its box, including API-made ones. | `DisplayManagerMixin` keeps tagged displays out of the removal list. | The mixin doesn't apply; the walls are reconciled and get new screens, without their links. |
+| 40 ticks after any player joins, DD deletes every display with no black concrete in its box, including API-made ones. | The addon denies `DisplayVeto.Cleanup` (DD 1.10.11) for our screens. | API, so it shouldn't break. If it did, the walls would be reconciled and get new screens, without their links. |
 | DD cancels every block break inside a display's box. | Our break hook runs before DD's and shrinks the display out of the way first. Fabric: a `PlayerBlockBreakEvents.BEFORE` phase ordered before the default phase DD registers in. NeoForge: the break event at `HIGHEST`. | Formed TVs can't be broken. |
 | DD draws on the block's front face, not on our glass. | The client mixins above. | The picture floats in front of the panel; nothing else changes. |
 | DD letterboxes video into the block-box shape. | `ScreenRendererVideoMixin` (kept separate: it leans on a compiler-generated lambda name, so it is the likeliest to break). | CRT video is stretched with black bars. |
-| Another mod moves a display (dreamdisplays-sable). | We read its new box and facing from DD internals (`DdInternals`, guarded) and follow it. | Moved screens stop being managed instead of being deleted. |
+| Another mod moves a display (dreamdisplays-sable). | We read its new box and facing from `ServerDisplay.box` and follow it. | API, so it shouldn't break. A screen moved onto a floor or ceiling stops being managed. |
 
-Every mixin into DD is `require = 0`, and every use of DD internals fails soft, with a warning in the log.
+Every mixin into DD is `require = 0`, and every use of DD client internals fails soft, with a warning in the log.
 Explosions and pistons: DD protecting formed screens from creepers is kept on purpose, and the blocks can't be
-pushed. The first two rows would go away with the API additions asked for in [UPSTREAM.md](UPSTREAM.md).
+pushed. The break-protection and letterbox rows would go away with the API additions asked for in
+[UPSTREAM.md](UPSTREAM.md).
 
 ### Changes made by others (`ScreenSync`)
 
@@ -295,7 +297,7 @@ a node from the command line needs neither: each node compiles its own generated
 
 ## 4. What each Minecraft version needed
 
-DD 1.10.9 has the same `ScreenRenderer`, `DisplayPoseStack` and `DisplayManager` signatures on all three
+DD 1.10.11 has the same `ScreenRenderer` and `DisplayPoseStack` signatures on all three
 versions, so the mixins are the same everywhere.
 
 ### 1.21.11
@@ -525,7 +527,7 @@ picture, black with a blue bar at the bottom, and CRTs should show the glass ove
 - Only north-facing screens are built.
 - The harness is `com.dreamtvs.visualtest.VisualTests`. It is left out of the mod jars and only runs when
   `runVisualTest` sets the `dreamtvs.visualTest` system property.
-- The screenshot waits for the loading bar to be mid-screen, using the bar's timing in DD 1.10.9. If DD changes
+- The screenshot waits for the loading bar to be mid-screen, using the bar's timing in DD 1.10.11. If DD changes
   it, the bar may be elsewhere or out of sight in some screenshots.
 
 ### Manual checks
@@ -560,8 +562,8 @@ check the recipe in JEI or EMI, make a TV, edit the config, `/reload`, and check
 **Not done**
 
 - A release: jars for all six builds, with the declared dependency on `dreamdisplays`.
-- File the requests in [UPSTREAM.md](UPSTREAM.md): a protection opt-out, skipping the join cleanup for API-made
-  displays, exposing a display's box and facing, and publishing DD's API to a Maven.
+- File the requests in [UPSTREAM.md](UPSTREAM.md): a protection opt-out, publishing DD's API to a Maven, and a
+  per-display video fit.
 - Find out why the Fabric 26.3 dev client sometimes crashes while loading (section 6), and whether it happens
   outside the visual tests.
 - Look at tooltips, the settings screen and item icons in a client on 1.21.11 and 26.3. The visual tests cover
@@ -576,7 +578,7 @@ check the recipe in JEI or EMI, make a TV, edit the config, `/reload`, and check
 **Known risks**
 
 - DD's addon API is experimental until 1.11.0, and we lean on DD internals in several places (section 2). Keep
-  API calls in `DreamDisplaysBridge` and internals in `DdInternals` and the mixins, and recheck all of them on
+  API calls in `DreamDisplaysBridge` and `DreamTvsAddon`, internals in the client mixins and `CrtOverlay`, and recheck all of them on
   every DD update. The visual tests and GameTests are how.
 - On 26.x the CRT overlay also depends on a private Minecraft field and on how the game orders its draw list.
 

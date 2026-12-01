@@ -1,6 +1,7 @@
 package com.dreamtvs.dd;
 
 import com.dreamdisplays.api.CommandResult;
+import com.dreamdisplays.api.display.geometry.DisplayBox;
 import com.dreamdisplays.api.display.model.property.DisplayFacing;
 import com.dreamdisplays.api.server.DreamDisplaysServer;
 import com.dreamdisplays.api.server.ServerDisplay;
@@ -22,7 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The only class that talks to the Dream Displays API (plus {@link DdInternals} for the bits the API lacks).
+ * The only class that talks to the Dream Displays API (the addon in {@link DreamTvsAddon} aside).
  * Everything here is plain Java calls on the Java-facing API surface (no Kotlin-only helpers), because DD ships
  * its Kotlin runtime relocated.
  *
@@ -85,6 +86,33 @@ public final class DreamDisplaysBridge {
         };
     }
 
+    public static Direction toDirection(DisplayFacing facing) {
+        return switch (facing) {
+            case NORTH -> Direction.NORTH;
+            case SOUTH -> Direction.SOUTH;
+            case EAST -> Direction.EAST;
+            case WEST -> Direction.WEST;
+            case UP -> Direction.UP;
+            case DOWN -> Direction.DOWN;
+        };
+    }
+
+    /** DD's box for the blocks between two corners, facing {@code facing}. */
+    public static DisplayBox box(BlockPos a, BlockPos b, Direction facing) {
+        return DisplayBox.between(a.getX(), a.getY(), a.getZ(), b.getX(), b.getY(), b.getZ(), toFacing(facing));
+    }
+
+    /** Where Dream Displays has a display right now (its stored box), as our bounds type minus the bookkeeping. */
+    public record LiveBox(String world, BlockPos min, BlockPos max, Direction facing) {}
+
+    public static LiveBox liveBox(ServerDisplay display) {
+        DisplayBox box = display.getBox();
+        return new LiveBox(display.getWorld(),
+                new BlockPos(box.getMinX(), box.getMinY(), box.getMinZ()),
+                new BlockPos(box.getMaxX(), box.getMaxY(), box.getMaxZ()),
+                toDirection(box.getFacing()));
+    }
+
     /** Creates a managed display over {@code rect}. Returns {@code null} when DD refuses (e.g. overlap). */
     public static ServerDisplay create(UUID owner, ServerLevel level, ScreenPlane plane, Rect rect) {
         BlockPos min = BlockPos.min(plane.min(rect), plane.max(rect));
@@ -92,10 +120,7 @@ public final class DreamDisplaysBridge {
         selfDepth++;
         try {
             ServerDisplay display = DreamDisplaysServer.getDisplays().create(
-                    owner, worldKey(level),
-                    min.getX(), min.getY(), min.getZ(),
-                    max.getX(), max.getY(), max.getZ(),
-                    toFacing(plane.facing()));
+                    owner, worldKey(level), box(min, max, plane.facing()));
             if (display == null) return null;
             tag(display, new ManagedTag.Bounds(min, max, plane.facing(), System.currentTimeMillis(), plane.kind()));
             return display;
@@ -110,10 +135,7 @@ public final class DreamDisplaysBridge {
         BlockPos max = BlockPos.max(plane.min(rect), plane.max(rect));
         selfDepth++;
         try {
-            CommandResult result = managed.display().moveTo(
-                    min.getX(), min.getY(), min.getZ(),
-                    max.getX(), max.getY(), max.getZ(),
-                    toFacing(plane.facing()));
+            CommandResult result = managed.display().moveTo(box(min, max, plane.facing()));
             if (result == CommandResult.OK) tag(managed.display(), managed.bounds().withBox(min, max));
             return result;
         } finally {

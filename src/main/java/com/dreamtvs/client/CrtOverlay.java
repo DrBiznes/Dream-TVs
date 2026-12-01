@@ -42,7 +42,7 @@ import java.util.function.Consumer;
  *
  * <p>Up to 1.21.x the overlay has to be drawn after DD has flushed its pictures, so each CRT only queues where
  * it is while DD draws it, and everything queued is drawn through the game's buffer source when DD's render pass
- * ends. Uses DD's own screen transform (a DD client internal, 1.10.9); if that ever fails the overlay switches
+ * ends. Uses DD's own screen transform (a DD client internal, 1.10.11); if that ever fails the overlay switches
  * itself off and CRTs show a plain picture.
  *
  * <p>26.x has no buffer source, and the game draws what it is handed later in the frame. There the overlay is
@@ -140,7 +140,7 @@ public final class CrtOverlay {
 
     /**
      * Translucent, full-bright, textured. On 26.x the type is also marked as one of DD's own (a DD client
-     * internal, 1.10.9), which keeps it out of the game's order-independent transparency pass: there the
+     * internal, 1.10.11), which keeps it out of the game's order-independent transparency pass: there the
      * overlay came out as an even grey tint. DD's pictures are marked the same way.
      */
     private static RenderType type(ResourceLocation texture) {

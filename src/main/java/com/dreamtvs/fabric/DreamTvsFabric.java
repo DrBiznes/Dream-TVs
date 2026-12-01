@@ -123,8 +123,12 @@ public final class DreamTvsFabric implements ModInitializer {
         /^PayloadTypeRegistry.clientboundPlay().register(RemoteRangePayload.TYPE, RemoteRangePayload.CODEC);
         ^///?} else
         PayloadTypeRegistry.playS2C().register(RemoteRangePayload.TYPE, RemoteRangePayload.CODEC);
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                ServerPlayNetworking.send(handler.getPlayer(), RemoteRangePayload.fromConfig()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            // Only to clients that have the mod.
+            if (ServerPlayNetworking.canSend(handler.getPlayer(), RemoteRangePayload.TYPE)) {
+                ServerPlayNetworking.send(handler.getPlayer(), RemoteRangePayload.fromConfig());
+            }
+        });
 
         ServerLifecycleEvents.SERVER_STARTING.register(Screens::onServerStarting);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

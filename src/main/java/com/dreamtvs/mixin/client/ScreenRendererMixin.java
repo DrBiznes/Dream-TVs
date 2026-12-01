@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * that face and may cover only part of it, so for our screens the picture is moved back onto the glass
  * ({@link PanelPicture}). DD pushes the pose before this call and pops it after, so nothing leaks.
  *
- * <p>This targets DD client internals (1.10.9). If the method changes, the injects just don't apply
+ * <p>This targets DD client internals (1.10.11). If the method changes, the injects just don't apply
  * ({@code require = 0}) and the picture floats a few pixels in front of the panel instead.
  */
 @Pseudo

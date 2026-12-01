@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * ({@link PanelPicture#setVideo}).
  *
  * <p>Kept apart from {@link ScreenRendererMixin} on purpose. This one leans on a compiler-generated lambda name
- * and a private helper's argument order (DD 1.10.9), so it is the likeliest to break on a DD update, and a
+ * and a private helper's argument order (DD 1.10.11), so it is the likeliest to break on a DD update, and a
  * mixin class that fails to apply takes all of its injects with it. If it fails, CRT video is stretched with
  * black bars and nothing else changes.
  */

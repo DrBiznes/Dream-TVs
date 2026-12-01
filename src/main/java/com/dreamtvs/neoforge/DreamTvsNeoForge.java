@@ -142,7 +142,10 @@ public final class DreamTvsNeoForge {
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").playToClient(
                 RemoteRangePayload.TYPE, RemoteRangePayload.CODEC, (payload, context) -> RemoteRangePayload.receive(payload)));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player) {
+            // Only to connections that agreed on our channel: GameTest's fake players and clients without the
+            // mod don't, and sending to them throws.
+            if (event.getEntity() instanceof ServerPlayer player && player.connection != null
+                    && player.connection.hasChannel(RemoteRangePayload.TYPE)) {
                 PacketDistributor.sendToPlayer(player, RemoteRangePayload.fromConfig());
             }
         });

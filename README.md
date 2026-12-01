@@ -13,7 +13,7 @@ Pick from a slim **LCD Panel**, a bezel-free **Jumbotron**, a chunky retro **CRT
 ## What you need
 
 Minecraft 1.21.1, 1.21.11 or 26.3, on Fabric or NeoForge.
-[Dream Displays](https://modrinth.com/plugin/dreamdisplays) 1.10.9 or newer.
+[Dream Displays](https://modrinth.com/plugin/dreamdisplays) 1.10.11 or newer.
 Install on the server and on every client.
 
 ---
