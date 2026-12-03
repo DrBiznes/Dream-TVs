@@ -313,6 +313,35 @@ public final class ScreenGameTests {
                 .thenSucceed();
     }
 
+    /** After a delete from the Dream Displays menu, right-clicking a dark TV turns the wall back on, blank. */
+    @TvTest
+    public static void rightClickTurnsDeletedScreenBackOn(GameTestHelper h) {
+        requireReady(h);
+        AtomicReference<UUID> deleted = new AtomicReference<>();
+        ServerPlayer player = player(h);
+        wall(h, 1, 1, 2, 2);
+        h.startSequence()
+                .thenWaitUntil(() -> deleted.set(onlyScreen(h, 1, 1, 2, 2).id()))
+                .thenExecute(() -> h.assertTrue(onlyScreen(h, 1, 1, 2, 2).display().delete() == CommandResult.OK,
+                        "Dream Displays refused the delete"))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.assertTrue(screens(h).isEmpty(), "a deleted screen must not be re-created on its own");
+                    BlockPos abs = h.absolutePos(at(2, 2));
+                    BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.NORTH, abs, false);
+                    h.getLevel().getBlockState(abs).useWithoutItem(h.getLevel(), player, hit);
+                })
+                .thenWaitUntil(() -> {
+                    Managed m = onlyScreen(h, 1, 1, 2, 2);
+                    h.assertFalse(m.id().equals(deleted.get()), "expected a fresh screen");
+                    h.assertTrue(m.owner().equals(player.getUUID()), "the player who turned it on should own it");
+                    String url = m.display().getUrl();
+                    h.assertTrue(url == null || url.isEmpty(), "the fresh screen should be blank");
+                    for (int x = 1; x <= 2; x++) for (int y = 1; y <= 2; y++) assertFormed(h, x, y, true);
+                })
+                .thenSucceed();
+    }
+
     /** DD deletes screens without base-material blocks 2s after a player joins; ours must survive that. */
     @TvTest
     public static void joinValidationKeepsTvScreens(GameTestHelper h) {

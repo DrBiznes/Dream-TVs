@@ -40,6 +40,8 @@ recipes in the config.
 - Flat Screens are placed whole from one item, and breaking any part removes the whole TV.
 - Adding a row grows the screen and breaking a block shrinks it. The video link stays in both cases. If a wall
   splits in two, the bigger part keeps the video.
+- Deleting a screen from the Dream Displays menu turns its TVs off. Right-click one of them to turn it back on
+  with a fresh, blank screen. The old video link isn't kept.
 
 ## Permissions
 

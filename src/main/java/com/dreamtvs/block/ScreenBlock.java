@@ -152,12 +152,20 @@ public abstract class ScreenBlock extends HorizontalDirectionalBlock {
     }
     //?}
 
-    /** Right-click on any side opens the Dream Displays menu for this TV's screen (client side). */
+    /**
+     * Right-click on any side opens the Dream Displays menu for this TV's screen (client side). On a dark TV (its
+     * screen was deleted from that menu, or never formed) it turns the TV back on instead: the server forms a
+     * fresh, blank screen if the TV or wall is whole.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
         if (McCompat.isClientSide(level)) {
+            if (!state.getValue(FORMED)) return InteractionResult.SUCCESS; // the server turns it on
             return TvClientHooks.openMenu(pos) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
+            Screens.onUsedDark(serverLevel, pos, state, serverPlayer);
         }
         return InteractionResult.CONSUME;
     }

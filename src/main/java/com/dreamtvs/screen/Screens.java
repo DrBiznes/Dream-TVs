@@ -77,6 +77,24 @@ public final class Screens {
         ScreenQueue.mark(level, pos, facing, kind, null);
     }
 
+    /**
+     * {@code player} right-clicked a TV that has no screen (e.g. after its screen was deleted from the Dream
+     * Displays menu): turn it back on. The wall is reconciled at the end of the tick with {@code player} as the one
+     * who changed it, so a whole rectangle gets a fresh, blank screen they own, and they're told if it can't form.
+     *
+     * @return true if there was no screen and the wall was queued
+     */
+    public static boolean onUsedDark(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+        if (!(state.getBlock() instanceof ScreenBlock block)) return false;
+        if (!DreamDisplaysBridge.isReady()) {
+            McCompat.overlay(player, Component.translatable("message.dreamtvs.not_ready"));
+            return false;
+        }
+        if (DreamDisplaysBridge.managedAt(level, pos) != null) return false;
+        ScreenQueue.mark(level, pos, state.getValue(ScreenBlock.FACING), block.kind(), player);
+        return true;
+    }
+
     // --- permission checks -----------------------------------------------------------------------------------
 
     /**
