@@ -81,7 +81,7 @@ Each player also has a client config, `config/dreamtvs-client.json`, which appli
 
 | Option | Default | Meaning |
 |---|---|---|
-| `crtOverlay` | `true` | The CRT look on CRT TVs (scanlines, glow, glare and a rolling bar of light). `false` for a plain picture. |
+| `crtOverlay` | `true` | The CRT look on CRT TVs (scanlines, glow, glare and a rolling bar of light). `false` for a plain picture. Always off while a shader pack is on. |
 
 In game, all of these are in a settings screen: the Config button in NeoForge's Mods list, or the Configure button
 in [Mod Menu](https://modrinth.com/mod/modmenu) on Fabric. The Display section is your client config. The rest

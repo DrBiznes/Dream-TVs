@@ -2,6 +2,7 @@ package com.dreamtvs.client;
 
 import com.dreamdisplays.api.display.model.property.DisplayFacing;
 import com.dreamdisplays.platform.client.render.DisplayPoseStack;
+import com.dreamdisplays.platform.client.render.ShaderPackCompat;
 import com.dreamtvs.DreamTvs;
 import com.dreamtvs.config.DreamTvsClientConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -17,19 +18,8 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 *///?} else {
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-//?}
-//? if <1.21.11 {
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.GameRenderer;
-import java.util.HashMap;
-import java.util.Map;
 //?}
 //? if >=1.21.11 {
 /*import net.minecraft.client.renderer.rendertype.RenderType;
@@ -49,12 +39,13 @@ import java.util.function.Consumer;
  * phosphor glow, aperture grille, scanlines, darkened edges, glass glare and the curved edge of the tube, and
  * under it a soft bar of light that rolls slowly down the screen.
  *
- * <p>Players can turn it off in the settings ({@code crtOverlay} in the client config).
+ * <p>Players can turn it off in the settings ({@code crtOverlay} in the client config). It is also off while a
+ * shader pack is on ({@link #shaderPackActive}).
  *
  * <p>Up to 1.21.x the overlay has to be drawn after DD has flushed its pictures, so each CRT only queues where
- * it is while DD draws it, and everything queued is drawn when DD's render pass ends ({@link #draw}). Uses DD's own
- * screen transform (a DD client internal, 1.10.11); if that ever fails the overlay switches itself off and CRTs
- * show a plain picture.
+ * it is while DD draws it, and everything queued is drawn through the game's buffer source when DD's render pass
+ * ends. Uses DD's own screen transform (a DD client internal, 1.10.11); if that ever fails the overlay switches
+ * itself off and CRTs show a plain picture.
  *
  * <p>26.x has no buffer source, and the game draws what it is handed later in the frame. There the overlay is
  * handed over straight after each CRT's picture ({@code PanelPicture.end}), in a way that puts it after the
@@ -72,8 +63,6 @@ public final class CrtOverlay {
 
     private static final List<Matrix4f> queued = new ArrayList<>();
     private static boolean broken;
-    //? if <1.21.11
-    private static final Map<ResourceLocation, RenderType> UNLIT = new HashMap<>();
     //? if >=26.1 {
     /*/^* DD's {@code (RenderType, (Pose, VertexConsumer) -> Unit) -> Unit} for the current render pass. ^/
     @SuppressWarnings("rawtypes")
@@ -94,7 +83,7 @@ public final class CrtOverlay {
 
     /** Called while DD draws a CRT screen, with the pose DD started that screen with. */
     static void queue(PoseStack stack, DisplayFacing facing, int width, int height) {
-        if (broken || !DreamTvsClientConfig.get().crtOverlay) return;
+        if (broken || !DreamTvsClientConfig.get().crtOverlay || shaderPackActive()) return;
         stack.pushPose();
         try {
             DisplayPoseStack.INSTANCE.liftTowardViewer(stack, facing, LIFT);
@@ -155,49 +144,13 @@ public final class CrtOverlay {
      * Translucent, full-bright, textured. On 26.x the type is also marked as one of DD's own (a DD client
      * internal, 1.10.11), which keeps it out of the game's order-independent transparency pass: there the
      * overlay came out as an even grey tint. DD's pictures are marked the same way.
-     *
-     * <p>On 1.21.1 it is an unlit type like the one DD draws its pictures and subtitles with ({@link #unlit}).
      */
     private static RenderType type(ResourceLocation texture) {
         //? if >=26.1 {
         /*return TYPES.computeIfAbsent(texture, t -> DisplaySolidPhase.INSTANCE.mark(ClientCompat.translucentEmissive(t)));
-        *///?} else if >=1.21.11 {
-        /*return ClientCompat.translucentEmissive(texture);
         *///?} else
-        return UNLIT.computeIfAbsent(texture, CrtOverlay::unlit);
+        return ClientCompat.translucentEmissive(texture);
     }
-
-    //? if <1.21.11 {
-    /**
-     * DD's own picture type (its {@code DisplayUnlitRenderTypes}, a DD client internal) made translucent: the
-     * plain position-texture-colour shader, no culling, and the same polygon offset, so the overlay still wins
-     * against the picture under it. With a shader pack on, DD's pictures go through the pack as unlit textured
-     * geometry; a vanilla entity type there was lit and composited apart from them, and came out behind the
-     * picture and a different size. Drawn the way DD draws, the two get the same treatment.
-     */
-    private static RenderType unlit(ResourceLocation texture) {
-        return new RenderType("dreamtvs_crt_" + texture.getPath(), DefaultVertexFormat.POSITION_TEX_COLOR,
-                VertexFormat.Mode.QUADS, 256, false, false,
-                () -> {
-                    RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-                    RenderSystem.setShaderTexture(0, texture);
-                    RenderSystem.enableBlend();
-                    RenderSystem.defaultBlendFunc();
-                    RenderSystem.enableDepthTest();
-                    RenderSystem.depthMask(false);
-                    RenderSystem.disableCull();
-                    RenderSystem.polygonOffset(-1F, -10F);
-                    RenderSystem.enablePolygonOffset();
-                },
-                () -> {
-                    RenderSystem.polygonOffset(0F, 0F);
-                    RenderSystem.disablePolygonOffset();
-                    RenderSystem.enableCull();
-                    RenderSystem.depthMask(true);
-                    RenderSystem.disableBlend();
-                }) {};
-    }
-    //?}
 
     //? if >=26.1 {
     /*/^*
@@ -235,18 +188,23 @@ public final class CrtOverlay {
             levelSubmits().order(1).submitCustomGeometry(UNUSED_POSE, type, (pose, out) -> quads.accept(out));
         }
         *///?} else {
-        //? if >=1.21.11 {
-        /*MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         quads.accept(buffers.getBuffer(type));
         buffers.endBatch(type);
-        *///?} else {
-        // Straight through the Tesselator, as DD draws its pictures, in its world pass and in its unshaded pass.
-        BufferBuilder builder = Tesselator.getInstance().begin(type.mode(), type.format());
-        quads.accept(builder);
-        MeshData mesh = builder.build();
-        if (mesh != null) type.draw(mesh);
         //?}
-        //?}
+    }
+
+    /**
+     * Whether a shader pack (Iris and the like) is on, by DD's own check (a DD client internal, 1.10.11). With one
+     * on, the overlay didn't line up with the picture, and on 1.21.1 with Photon drawing it put DD's pictures in
+     * front of the player's hand. The picture alone is drawn right, so CRTs show a plain picture then.
+     */
+    private static boolean shaderPackActive() {
+        try {
+            return ShaderPackCompat.INSTANCE.isShaderPackActive();
+        } catch (LinkageError e) {
+            return false;
+        }
     }
 
     private static void vertex(VertexConsumer out, Matrix4f pose, float x, float y, float u, float v) {
