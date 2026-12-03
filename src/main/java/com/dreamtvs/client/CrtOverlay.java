@@ -17,8 +17,9 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 *///?} else {
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
 //?}
 //? if >=1.21.11 {
 /*import net.minecraft.client.renderer.rendertype.RenderType;
@@ -41,8 +42,8 @@ import java.util.function.Consumer;
  * <p>Players can turn it off in the settings ({@code crtOverlay} in the client config).
  *
  * <p>Up to 1.21.x the overlay has to be drawn after DD has flushed its pictures, so each CRT only queues where
- * it is while DD draws it, and everything queued is drawn through the game's buffer source when DD's render pass
- * ends. Uses DD's own screen transform (a DD client internal, 1.10.11); if that ever fails the overlay switches
+ * it is while DD draws it, and everything queued is drawn through the Tesselator, as DD draws, when DD's render
+ * pass ends. Uses DD's own screen transform (a DD client internal, 1.10.11); if that ever fails the overlay switches
  * itself off and CRTs show a plain picture.
  *
  * <p>26.x has no buffer source, and the game draws what it is handed later in the frame. There the overlay is
@@ -186,9 +187,13 @@ public final class CrtOverlay {
             levelSubmits().order(1).submitCustomGeometry(UNUSED_POSE, type, (pose, out) -> quads.accept(out));
         }
         *///?} else {
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        quads.accept(buffers.getBuffer(type));
-        buffers.endBatch(type);
+        // Straight through the Tesselator, the way DD draws its own pictures. Shader mods (Iris) wrap the game's
+        // buffer source: with DD's unshaded-displays pass on, the overlay went through the shader pack's
+        // projection there and came out a different size from the picture under it.
+        BufferBuilder builder = Tesselator.getInstance().begin(type.mode(), type.format());
+        quads.accept(builder);
+        MeshData mesh = builder.build();
+        if (mesh != null) type.draw(mesh);
         //?}
     }
 
