@@ -104,6 +104,8 @@ public final class RemoteClient {
     private static Reach reach(Minecraft minecraft, RemoteItem.Binding binding) {
         if (!binding.dimension().equals(McCompat.dimensionId(minecraft.level))) return Reach.problem("other_dimension");
         DreamDisplaysMenu.Found found = DreamDisplaysMenu.find(binding.pos());
+        // The screen moved away from the bound block (a Sable sub-level took it): find it by its id instead.
+        if (found == null && binding.screen() != null) found = DreamDisplaysMenu.find(binding.screen());
         if (found == null) return Reach.problem("no_screen");
         int range = RemoteRangePayload.clientRange();
         if (range > 0 && distanceSqr(minecraft.player.getEyePosition(), found.bounds()) > (double) range * range) {
@@ -112,15 +114,32 @@ public final class RemoteClient {
         return new Reach(found, null);
     }
 
-    /** Squared distance from {@code point} to the nearest point of the TV blocks in {@code bounds}. */
+    /**
+     * Squared distance from {@code point} (world space) to the nearest point of the TV blocks in {@code bounds}.
+     * TVs on a Sable sub-level have their bounds in the sub-level's plot grid, so the point is carried into the
+     * sub-level, the nearest TV point found there, and that point carried back out into the world.
+     */
     static double distanceSqr(Vec3 point, ManagedTag.Bounds bounds) {
-        double dx = gap(point.x(), bounds.min().getX(), bounds.max().getX() + 1);
-        double dy = gap(point.y(), bounds.min().getY(), bounds.max().getY() + 1);
-        double dz = gap(point.z(), bounds.min().getZ(), bounds.max().getZ() + 1);
-        return dx * dx + dy * dy + dz * dz;
+        SableCompat.Pose pose = SableCompat.poseAt(bounds.min());
+        if (pose != null) {
+            try {
+                return point.distanceToSqr(pose.toWorld(nearest(pose.toLocal(point), bounds)));
+            } catch (Throwable t) {
+                SableCompat.fail(t);
+            }
+        }
+        return point.distanceToSqr(nearest(point, bounds));
     }
 
-    private static double gap(double value, double low, double high) {
-        return value < low ? low - value : value > high ? value - high : 0;
+    /** The point of the TV blocks in {@code bounds} nearest to {@code point}, in the same coordinates. */
+    static Vec3 nearest(Vec3 point, ManagedTag.Bounds bounds) {
+        return new Vec3(
+                clamp(point.x(), bounds.min().getX(), bounds.max().getX() + 1),
+                clamp(point.y(), bounds.min().getY(), bounds.max().getY() + 1),
+                clamp(point.z(), bounds.min().getZ(), bounds.max().getZ() + 1));
+    }
+
+    private static double clamp(double value, double low, double high) {
+        return Math.max(low, Math.min(high, value));
     }
 }

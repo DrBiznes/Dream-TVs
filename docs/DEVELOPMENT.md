@@ -204,7 +204,9 @@ broken one shrinks.
 
 **Sable sub-levels.** Before the blocks move, dreamdisplays-sable calls `moveTo` on every display inside them. We
 follow that move, so the screen keeps its id and link. Removing a sub-level deletes the display through
-`delete()`, which counts as deleted on purpose.
+`delete()`, which counts as deleted on purpose. The moved screen's blocks are in the sub-level's plot grid, so
+the remote's range check (`RemoteClient`, through `SableCompat`, by reflection) carries the player into the
+sub-level's frame before measuring, and a remote bound before assembly finds its screen by the id it also stored.
 
 ---
 
@@ -548,7 +550,8 @@ On a dedicated server (`runServer`) with two clients:
    is gone (`/display list`).
 7. **Sable** (1.21.1 NeoForge, after `installTestMods`). Put a TV screen on a contraption, assemble it and fly it
    around. The video follows the screen, keeps playing and survives disassembly. Breaking a TV on the moving
-   sub-level shrinks the screen.
+   sub-level shrinks the screen. With `remoteRange` set (say 16), a remote bound before assembly and one bound
+   after both work from beside the flying TV and report out of range from farther away.
 
 Also worth a look by hand: a creeper next to a screen, a piston against one, `/fill` of 32x24 TVs, tooltips, the
 settings screen and item icons on each version. For compat recipes: with no mods, Create, Create plus one mod,

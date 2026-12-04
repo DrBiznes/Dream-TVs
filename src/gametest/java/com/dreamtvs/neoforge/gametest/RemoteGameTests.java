@@ -90,6 +90,19 @@ public final class RemoteGameTests {
         h.succeed();
     }
 
+    /** The screen id is kept next to the position, for finding a screen that moved (onto a Sable sub-level). */
+    @TvTest
+    public static void remoteKeepsTheScreenId(GameTestHelper h) {
+        ItemStack stack = remote();
+        java.util.UUID id = java.util.UUID.randomUUID();
+        RemoteItem.bind(stack, McCompat.dimensionId(h.getLevel()), h.absolutePos(TV), id);
+        RemoteItem.Binding binding = RemoteItem.binding(stack);
+        h.assertTrue(binding != null && id.equals(binding.screen()) && binding.pos().equals(h.absolutePos(TV)),
+                "the binding keeps the screen id, got " + binding);
+        h.assertTrue(RemoteItem.binding(boundRemote(h)).screen() == null, "a binding without a screen has no id");
+        h.succeed();
+    }
+
     @TvTest
     public static void boundAndUnboundRemoteCraftACopy(GameTestHelper h) {
         ItemStack bound = boundRemote(h);

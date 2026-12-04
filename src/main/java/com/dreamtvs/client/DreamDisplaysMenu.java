@@ -74,6 +74,17 @@ public final class DreamDisplaysMenu {
         return null;
     }
 
+    /** The managed display with this id, wherever it is now, via the public client API. */
+    static Found find(UUID id) {
+        if (!DreamDisplays.isAvailable()) return null;
+        for (Display display : DreamDisplays.getDisplays()) {
+            if (!id.equals(display.getId().getUuid())) continue;
+            ManagedTag.Bounds bounds = ManagedTag.read(display.getCustomData().get(ManagedTag.KEY));
+            return bounds == null ? null : new Found(display, bounds);
+        }
+        return null;
+    }
+
     static Display displayAt(BlockPos pos) {
         Found found = find(pos);
         return found == null ? null : found.display();
