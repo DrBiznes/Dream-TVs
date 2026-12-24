@@ -2,8 +2,8 @@ package com.dreamtvs.client;
 
 import com.dreamdisplays.api.DreamDisplays;
 import com.dreamdisplays.api.Display;
-import com.dreamdisplays.platform.client.displays.DisplayRegistry;
-import com.dreamdisplays.platform.client.displays.DisplayScreen;
+import com.dreamdisplays.platform.client.display.registry.LiveDisplays;
+import com.dreamdisplays.platform.client.display.screen.DisplayScreen;
 import com.dreamdisplays.platform.client.ui.DisplayMenu;
 import com.dreamtvs.DreamTvs;
 import com.dreamtvs.McCompat;
@@ -17,16 +17,17 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * Client only. Opens Dream Displays' own display menu for the TV screen at a block position.
  *
- * <p>DD's public API has no "open menu" call, so this uses two DD client internals: {@code DisplayRegistry.screens}
+ * <p>DD's public API has no "open menu" call, so this uses two DD client internals: {@code LiveDisplays.screens}
  * and {@code DisplayMenu.open(screen)}. Any failure falls back to telling the player DD's built-in gesture
  * (sneak + right-click). TODO: ask upstream for {@code DreamDisplays.openMenu(DisplayId)}.
  */
 public final class DreamDisplaysMenu {
-    /** {@code DisplayRegistry} has two {@code getScreens()} differing only by return type; pick the map one. */
+    /** {@code LiveDisplays} has two {@code getScreens()} differing only by return type; pick the map one. */
     private static final MethodHandle SCREENS_MAP = findScreensMap();
 
     private DreamDisplaysMenu() {}
@@ -92,15 +93,15 @@ public final class DreamDisplaysMenu {
 
     @SuppressWarnings("unchecked")
     private static Map<UUID, DisplayScreen> screens() throws Throwable {
-        if (SCREENS_MAP == null) throw new IllegalStateException("DisplayRegistry.getScreens() not found");
-        return (Map<UUID, DisplayScreen>) SCREENS_MAP.invoke(DisplayRegistry.INSTANCE);
+        if (SCREENS_MAP == null) throw new IllegalStateException("LiveDisplays.getScreens() not found");
+        return (Map<UUID, DisplayScreen>) SCREENS_MAP.invoke(LiveDisplays.Companion.getCurrent());
     }
 
     /** Returns {@code null} (never throws) so a DD change can't crash class loading; {@link #open} then falls back. */
     private static MethodHandle findScreensMap() {
         try {
-            return MethodHandles.publicLookup().findVirtual(DisplayRegistry.class, "getScreens",
-                    MethodType.methodType(java.util.concurrent.ConcurrentHashMap.class));
+            return MethodHandles.publicLookup().findVirtual(LiveDisplays.class, "getScreens",
+                    MethodType.methodType(ConcurrentMap.class));
         } catch (Throwable t) {
             DreamTvs.LOGGER.warn("Dream Displays client internals changed; TV right-click menu disabled", t);
             return null;

@@ -2,7 +2,7 @@ package com.dreamtvs.screen;
 
 /**
  * The kinds of TV. A kind decides whether neighbouring blocks merge into one screen, and where on the block
- * face the picture goes (the client moves and trims the Dream Displays picture to fit, see {@code PanelPicture}).
+ * face the picture goes (the client moves and trims the Dream Displays picture to fit, see {@code TvSurface}).
  * The {@link #id} is stored on each screen ({@code ManagedTag}), so never renumber.
  *
  * <p>Margins are in pixels (1/16 block) from the edges of the whole screen, as the viewer sees it. They put the
