@@ -76,6 +76,7 @@ deps.java = "25"
 
 [fabric."26.4"]
 mod.mc_compat = "~26.4"
+deps.fabric_loader = "0.20.0" # the oldest Fabric API for 26.4 accepts
 deps.fabric_api = "0.170.1+26.4.1"
 deps.modmenu = "22.0.0-rc.3"
 deps.dreamdisplays_id = "uWFB945m"
