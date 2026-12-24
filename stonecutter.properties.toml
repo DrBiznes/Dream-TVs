@@ -2,16 +2,16 @@
 # ["<minecraft>"], then [<loader>."<minecraft>"]; later tables win.
 mod.id = "dreamtvs"
 mod.name = "Dream TVs"
-mod.version = "0.10.3"
+mod.version = "0.11.0"
 mod.group = "com.dreamtvs"
 mod.description = "Survival-friendly TVs for Dream Displays. Place LCD panels side by side to build bigger screens."
 mod.license = "LGPL-3.0"
 
-# Dream Displays 1.10.11 on every version (Modrinth Maven version ids below).
-deps.dreamdisplays = "1.10.11"
+# Dream Displays 1.10.13 on every version (Modrinth Maven version ids below).
+deps.dreamdisplays = "1.10.13"
 deps.fabric_loader = "0.19.5"
 deps.luckperms_api = "5.4"
-loomx.loom_version = "1.17.13"
+loomx.loom_version = "1.19.7"
 
 ["1.21.1"]
 mod.mc_releases = ["1.21.1"]
@@ -23,12 +23,12 @@ deps.java = "21"
 mod.mc_compat = "~1.21.1"
 deps.fabric_api = "0.116.12+1.21.1"
 deps.modmenu = "11.0.3"
-deps.dreamdisplays_id = "sGAAjDSj"
+deps.dreamdisplays_id = "vT9ikcie"
 
 [neoforge."1.21.1"]
 mod.mc_compat = "[1.21.1]"
 deps.neoforge = "21.1.233"
-deps.dreamdisplays_id = "CAIyKTxj"
+deps.dreamdisplays_id = "oMtnoZUG"
 # Optional mods for :1.21.1-neoforge:installTestMods (Sable sub-levels)
 test.sable = "fg9dTRz9"
 test.create = "UjX6dr61"
@@ -45,12 +45,12 @@ deps.java = "21"
 mod.mc_compat = "~1.21.11"
 deps.fabric_api = "0.141.6+1.21.11"
 deps.modmenu = "17.0.1"
-deps.dreamdisplays_id = "DMRWfvQs"
+deps.dreamdisplays_id = "ZJ2gilSj"
 
 [neoforge."1.21.11"]
 mod.mc_compat = "[1.21.11]"
 deps.neoforge = "21.11.48"
-deps.dreamdisplays_id = "IMGmhNxW"
+deps.dreamdisplays_id = "8neGVfrw"
 
 ["26.3"]
 mod.mc_releases = ["26.3"]
@@ -61,9 +61,27 @@ deps.java = "25"
 mod.mc_compat = "~26.3"
 deps.fabric_api = "0.166.2+26.3"
 deps.modmenu = "21.0.1"
-deps.dreamdisplays_id = "p6WZgznM"
+deps.dreamdisplays_id = "30Tg1PX8"
 
 [neoforge."26.3"]
 mod.mc_compat = "[26.3]"
 deps.neoforge = "26.3.0.103"
-deps.dreamdisplays_id = "TiiPFwmN"
+deps.dreamdisplays_id = "x3p5nB6o"
+
+# 26.4 and 26.4.1: one jar for both.
+["26.4"]
+mod.mc_releases = ["26.4", "26.4.1"]
+mod.resource_format = "104"
+deps.java = "25"
+
+[fabric."26.4"]
+mod.mc_compat = "~26.4"
+deps.fabric_loader = "0.20.0" # the oldest Fabric API for 26.4 accepts
+deps.fabric_api = "0.170.1+26.4.1"
+deps.modmenu = "22.0.0-rc.3"
+deps.dreamdisplays_id = "uWFB945m"
+
+[neoforge."26.4"]
+mod.mc_compat = "[26.4,26.5)"
+deps.neoforge = "26.4.0.34-beta"
+deps.dreamdisplays_id = "Jt6z0f9d"

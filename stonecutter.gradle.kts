@@ -21,5 +21,12 @@ stonecutter parameters {
         string(current.parsed >= "1.21.11") {
             replace("ResourceLocation", "Identifier")
         }
+        // Block sounds became a registry in 26.4; blocks take a key.
+        string(current.parsed >= "26.4") {
+            replace("block.SoundType", "block.sounds.BlockSoundSets")
+        }
+        string(current.parsed >= "26.4") {
+            replace("SoundType.METAL", "BlockSoundSets.METAL")
+        }
     }
 }

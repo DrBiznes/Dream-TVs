@@ -8,7 +8,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
-//? if >=1.21.2 {
+//? if >=26.4 {
+/^import net.minecraft.core.HolderGetter;
+^///?} else if >=1.21.2 {
 /^import net.minecraft.resources.RegistryOps;
 ^///?} else
 import net.minecraft.core.HolderLookup;
@@ -32,7 +34,9 @@ public record RecipeSourceCondition(String source, String method) implements Res
     }
 
     @Override
-    //? if >=1.21.2 {
+    //? if >=26.4 {
+    /^public boolean test(@Nullable HolderGetter.Provider registryLookup) {
+    ^///?} else if >=1.21.2 {
     /^public boolean test(@Nullable RegistryOps.RegistryInfoLookup registryLookup) {
     ^///?} else
     public boolean test(@Nullable HolderLookup.Provider registryLookup) {

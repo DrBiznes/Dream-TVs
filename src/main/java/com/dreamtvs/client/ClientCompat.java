@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 
 import java.util.function.Function;
@@ -13,11 +12,6 @@ import java.util.function.Function;
 /*import net.minecraft.client.gui.components.toasts.ToastManager;
 *///?} else
 import net.minecraft.client.gui.components.toasts.ToastComponent;
-//? if >=1.21.11 {
-/*import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-*///?} else
-import net.minecraft.client.renderer.RenderType;
 //? if <1.21.9
 import net.minecraft.client.gui.screens.Screen;
 
@@ -66,13 +60,5 @@ public final class ClientCompat {
         /*return Minecraft.getInstance().hasControlDown();
         *///?} else
         return Screen.hasControlDown();
-    }
-
-    /** Translucent, full-bright, textured: what the CRT overlay draws with. */
-    public static RenderType translucentEmissive(ResourceLocation texture) {
-        //? if >=1.21.11 {
-        /*return RenderTypes.entityTranslucentEmissive(texture);
-        *///?} else
-        return RenderType.entityTranslucentEmissive(texture);
     }
 }

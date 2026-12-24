@@ -3,7 +3,7 @@
 Drafts for issues or PRs on [arnodoelinger/dreamdisplays](https://github.com/arnodoelinger/dreamdisplays). Nothing
 here has been filed yet. Each one would let Dream TVs drop a workaround that relies on DD internals.
 
-Checked against Dream Displays **1.10.11**.
+Checked against Dream Displays **1.10.13**.
 
 Done upstream in 1.10.11 and now used: `DisplayVeto.Cleanup` (keep addon displays through the join-time
 base-material cleanup) and `ServerDisplay.box` (a display's blocks and facing).
@@ -36,11 +36,9 @@ letterboxed inside a square. An addon whose visible screen isn't the shape of th
 is one block with a 4:3 tube: stretching the square picture onto the tube makes the video about 1.4 times too
 wide, with bars on top of that.
 
-**Dream TVs workaround.** `ScreenRendererVideoMixin` injects into the lambda that emits the video quad
-(`ScreenRenderer.renderGpuTexture$lambda$0`, a compiler-generated name) and rewrites the texture-coordinate
-arguments of the private `ScreenRenderer.addVertex`, so only the centre of the texture is drawn. The crop window is
-worked out from `DisplayScreen.videoContentAspect` and the texture size. This is the most fragile hook we have: a
-new lambda in that function or a reordered argument breaks it, and it assumes the video is centred in the texture.
+**Dream TVs workaround.** `PictureLayerMixin` replaces the quads `PictureLayer.draw` asks the surface for, with ones
+whose texture coordinates cover only the centre of the texture. The crop window is worked out from
+`DisplayScreen.videoContentAspect` and the texture size, and it assumes the video is centred in the texture.
 
 **Ask (any one of these):**
 - A per-display fit mode, e.g. `ServerDisplay.fit = CONTAIN | COVER | STRETCH` (`CONTAIN` being today's behaviour),
@@ -50,4 +48,15 @@ new lambda in that function or a reordered argument breaks it, and it assumes th
 - Or, most general, a per-display source rectangle in texture coordinates (`u0, v0, u1, v1`) that the client
   applies when it draws the video quad.
 
-Any of these would let us delete `ScreenRendererVideoMixin`.
+Any of these would let us delete `PictureLayerMixin`.
+
+## 4. With Photon, displays are drawn over the player's hand
+
+**Problem.** With the Photon shader pack (v1.4, Iris), a display behind the player's hand or held item is drawn in
+front of it. It happens with DD's own picture, with or without `unshaded-displays`, so it comes from the draw inside
+the level pass. Complementary Reimagined (r5.10.1) is fine. Seen on 1.21.1 and 1.21.11; 26.3 and 26.4
+are fine. DD 1.10.11 did it too.
+
+**Dream TVs workaround.** None.
+
+**Ask:** keep displays behind the hand under Photon.

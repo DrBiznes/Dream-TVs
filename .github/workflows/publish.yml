@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ["1.21.1", "1.21.11", "26.3"]
+        mc: ["1.21.1", "1.21.11", "26.3", "26.4"]
         loader: [fabric, neoforge]
         include:
           - mc: "1.21.1"
@@ -39,6 +39,11 @@ jobs:
             java: 21
           - mc: "26.3"
             java: 25
+          - mc: "26.4"
+            java: 25
+            game-versions: |
+              26.4
+              26.4.1
     env:
       NODE: ${{ matrix.mc }}-${{ matrix.loader }}
     steps:
@@ -82,7 +87,7 @@ jobs:
           name: Dream TVs ${{ steps.meta.outputs.version }} (${{ steps.meta.outputs.loader_name }} ${{ matrix.mc }})
           version: ${{ steps.meta.outputs.version }}+${{ env.NODE }}
           loaders: ${{ matrix.loader }}
-          game-versions: ${{ matrix.mc }}
+          game-versions: ${{ matrix.game-versions || matrix.mc }}
           java: ${{ matrix.java }}
           dependencies: |
             dreamdisplays(required){modrinth:dreamdisplays}{curseforge:dreamdisplays}
