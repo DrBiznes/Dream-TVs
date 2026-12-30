@@ -54,6 +54,9 @@ public record ItemDescription(List<Component> lines, List<Component> linesOnShif
      */
     public static void appendTo(ItemStack stack, List<Component> tooltip) {
         if (tooltip.isEmpty() || Minecraft.getInstance().player == null) return;
+        // The game also builds tooltips on a worker thread, for the creative search. Measuring text there can
+        // upload a glyph, which 26.4 only allows on the render thread, so those tooltips go without the description.
+        if (!Minecraft.getInstance().isSameThread()) return;
         Item item = stack.getItem();
         if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(DreamTvs.MOD_ID)) return;
 
