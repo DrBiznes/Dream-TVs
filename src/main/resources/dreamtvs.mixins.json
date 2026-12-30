@@ -5,9 +5,11 @@
   "compatibilityLevel": "JAVA_${java_version}",
   "mixins": [],
   "client": [
-    "client.DisplayPoseStackMixin",
+    "client.LayerCanvasAccessor",
+    "client.PictureLayerMixin",
     "client.ScreenRendererMixin",
-    "client.ScreenRendererVideoMixin"
+    "client.SubmitTargetAccessor",
+    "client.SubtitleLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

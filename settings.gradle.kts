@@ -26,6 +26,7 @@ stonecutter {
         match("1.21.1", "fabric", "neoforge")
         match("1.21.11", "fabric", "neoforge")
         match("26.3", "fabric", "neoforge")
+        match("26.4", "fabric", "neoforge")
         // The state of the sources as committed. Switch the IDE's version with the "Set active project" tasks.
         vcsVersion = "1.21.1-neoforge"
     }

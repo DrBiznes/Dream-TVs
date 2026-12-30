@@ -71,6 +71,7 @@ public final class ScreenGameTests {
     private static ServerPlayer player(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);
+        player.setYRot(0F); // looks south, so TVs they place face north; since 26.4 players spawn facing anywhere
         return player;
     }
 
@@ -135,7 +136,7 @@ public final class ScreenGameTests {
         wall(h, 1, 1, 3, 2);
         h.succeedWhen(() -> {
             Managed m = onlyScreen(h, 1, 1, 3, 2);
-            h.assertTrue(m.owner().equals(ScreenPermissions.SERVER_OWNER), "player-less wall should be server-owned");
+            h.assertTrue(m.owner().equals(ScreenPermissions.SERVER_OWNER), "player-less wall should be server-owned, not by " + m.owner());
             for (int x = 1; x <= 3; x++) for (int y = 1; y <= 2; y++) assertFormed(h, x, y, true);
         });
     }

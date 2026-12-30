@@ -5,7 +5,7 @@ replaces the project plan and the compat recipes plan, which were written while 
 is still true or still open from them is here. What players need (recipes, permissions, config options) is in
 the [reference](REFERENCE.md). Requests for Dream Displays itself are in [UPSTREAM.md](UPSTREAM.md).
 
-Dream Displays is "DD" below. Everything was checked against DD **1.10.11**, the minimum version.
+Dream Displays is "DD" below. Everything was checked against DD **1.10.13**, the minimum version.
 
 **Contents**
 
@@ -102,8 +102,8 @@ only while all its blocks are there, and `maxWidth`/`maxHeight` don't apply to i
 ### The picture on the glass (client)
 
 DD draws a flat picture over the whole front face of a display's block box. Our glass is set back and smaller
-than the face, so for displays carrying our tag the client moves the picture onto the glass and trims it so its
-edges end under the bezel (`PanelPicture`, driven by `ScreenRendererMixin` and `DisplayPoseStackMixin`). The
+than the face, so for displays carrying our tag the client gives DD another surface to draw on: the glass,
+trimmed so its edges end under the bezel (`TvSurface`, swapped in by `ScreenRendererMixin`). The
 picture isn't drawn when the camera is edge-on to the glass or behind it, where it bled through the bezel.
 
 **The CRT look (`CrtOverlay`)** is one translucent texture drawn over DD's picture: phosphor glow, aperture
@@ -113,7 +113,7 @@ only an overlay; the video isn't warped or blurred, which would
 need our own shader in place of DD's drawing. No sounds or static (decided against).
 
 **4:3 on the CRT.** DD fits the whole video into a texture the shape of the block box, with black bars.
-`ScreenRendererVideoMixin` narrows the video quad's texture coordinates (`PanelPicture.setVideo`), so the video
+`PictureLayerMixin` narrows the video quad's texture coordinates (`TvSurface.videoQuads`), so the video
 fills the tube at its true proportions with its sides cut off.
 
 ### Permissions
@@ -176,7 +176,7 @@ from Modrinth's Maven.
 | 40 ticks after any player joins, DD deletes every display with no black concrete in its box, including API-made ones. | The addon denies `DisplayVeto.Cleanup` (DD 1.10.11) for our screens. | API, so it shouldn't break. If it did, the walls would be reconciled and get new screens, without their links. |
 | DD cancels every block break inside a display's box. | Our break hook runs before DD's and shrinks the display out of the way first. Fabric: a `PlayerBlockBreakEvents.BEFORE` phase ordered before the default phase DD registers in. NeoForge: the break event at `HIGHEST`. | Formed TVs can't be broken. |
 | DD draws on the block's front face, not on our glass. | The client mixins above. | The picture floats in front of the panel; nothing else changes. |
-| DD letterboxes video into the block-box shape. | `ScreenRendererVideoMixin` (kept separate: it leans on a compiler-generated lambda name, so it is the likeliest to break). | CRT video is stretched with black bars. |
+| DD letterboxes video into the block-box shape. | `PictureLayerMixin`, kept separate so it can break on its own. | CRT video is stretched with black bars. |
 | Another mod moves a display (dreamdisplays-sable). | We read its new box and facing from `ServerDisplay.box` and follow it. | API, so it shouldn't break. A screen moved onto a floor or ceiling stops being managed. |
 
 Every mixin into DD is `require = 0`, and every use of DD client internals fails soft, with a warning in the log.
@@ -212,13 +212,14 @@ sub-level's frame before measuring, and a remote bound before assembly finds its
 
 ## 3. Minecraft versions and loaders (Stonecutter)
 
-Six builds from one source tree:
+Eight builds from one source tree:
 
 | | Fabric | NeoForge |
 |---|---|---|
 | 1.21.1 | `1.21.1-fabric` | `1.21.1-neoforge` |
 | 1.21.11 | `1.21.11-fabric` | `1.21.11-neoforge` |
 | 26.3 | `26.3-fabric` | `26.3-neoforge` |
+| 26.4, 26.4.1 | `26.4-fabric` | `26.4-neoforge` |
 
 [Stonecutter](https://stonecutter.kikugie.dev/) gives every build its own Gradle project (a "node"), named
 `<minecraft>-<loader>`. All nodes compile the same `src/` tree; comments in the sources say which lines belong
@@ -227,7 +228,7 @@ to which node. DD is built the same way.
 | File | What it does |
 |---|---|
 | `settings.gradle.kts` | Lists the nodes: one `match("<minecraft>", "fabric", "neoforge")` line per Minecraft version. Each node is built by `build.<loader>.gradle.kts`. `vcsVersion` is the node the committed sources are written for (`1.21.1-neoforge`). |
-| `stonecutter.gradle.kts` | The active node, and the names usable in conditions: the Minecraft version, and the constants `fabric` and `neoforge`. Also renames `ResourceLocation` to `Identifier` from 1.21.11 on. |
+| `stonecutter.gradle.kts` | The active node, and the names usable in conditions: the Minecraft version, and the constants `fabric` and `neoforge`. Also renames classes that moved, such as `ResourceLocation` to `Identifier` from 1.21.11 on. |
 | `stonecutter.properties.toml` | Every version number: the mod's own, and per node the Java version, loader and dependency versions, and the resource pack format. A node reads the top level, then `["<minecraft>"]`, then `[<loader>."<minecraft>"]`; later tables win. `gradle.properties` holds only Gradle options. |
 | `build.fabric.gradle.kts` | Every Fabric node (Loom; `loom-back-compat` picks the remapping Loom on 1.21.x and the plain one on 26.x, which is unobfuscated). |
 | `build.neoforge.gradle.kts` | Every NeoForge node (ModDevGradle), including the GameTest source set and its run. |
@@ -299,8 +300,8 @@ a node from the command line needs neither: each node compiles its own generated
 
 ## 4. What each Minecraft version needed
 
-DD 1.10.11 has the same `ScreenRenderer` and `DisplayPoseStack` signatures on all three
-versions, so the mixins are the same everywhere.
+DD 1.10.13's renderer has the same classes on every version, apart from the draw targets (below), so the mixins
+are the same everywhere.
 
 ### 1.21.11
 
@@ -323,39 +324,35 @@ versions, so the mixins are the same everywhere.
   but its conditions are silently ignored, which made every Flat Screen part drop an item. The GameTests caught
   it. That is why loot tables exist twice.
 - NeoForge deprecated `logoFile`; our square icon is an `iconFile` there.
-- **Rendering works differently**, below.
+- **Rendering works differently**: see the CRT overlay, below.
 
-### The CRT overlay on 26.x
+### 26.4
 
-Up to 1.21.x, DD draws each screen straight away, and the CRT overlay is drawn through the game's buffer source
-once DD's render pass has ended. 26.x has no buffer source. DD hands every quad to the game's draw list
-(`SubmitNodeCollector.submitCustomGeometry`), and the game emits and draws them later in the frame.
+- One build covers 26.4 and 26.4.1.
+- `SoundType` is `BlockSoundSets` in a new package (a Stonecutter replacement).
+- Fabric's resource conditions get a `HolderGetter.Provider` (`RecipeSourceCondition`).
+- Players spawn facing a random way, so the GameTests' mock players set their yaw.
+- Its library list needs Loom 1.19 or newer. The Loom version is one setting for every Fabric node.
 
-On 26.3 the overlay was missing on both loaders, with nothing in the log. The visual tests found it. Four things
-were wrong, and each one alone was enough to hide it:
+### The CRT overlay and draw order
 
-1. **The end-of-pass hook doesn't fire.** The overlay was drawn from an inject at the end of DD's
-   `ScreenRenderer.render`, which never ran on 26.3. On 26.x `PanelPicture.end` now hands the overlay over
-   straight after each CRT's picture.
-2. **The quads were emitted too late.** They read the queue of CRT positions when they are emitted, which on 26.x
-   is after the queue has been cleared, so nothing was emitted. `CrtOverlay.flush` now copies the queue first.
-3. **The game's transparency pass flattened it.** 26.x draws blended render types through order-independent
-   transparency, where the overlay came out as an even grey tint. DD keeps its own render types out of that pass
-   with `DisplaySolidPhase.mark`; the overlay's render type is marked the same way (`CrtOverlay.type`).
-4. **The draw order was random.** Within one phase the game groups draws by render type in a hash map, so the
-   overlay came out before or after DD's picture depending on the launch. Drawn before it, the picture covers it.
-   The overlay now goes into the draw list's next order (`order(1)`), which the game draws after everything in
-   the default one. The level's draw list has no getter, so `CrtOverlay.levelSubmits` reads the
-   `LevelRenderer.submitNodeStorage` field by reflection (26.x isn't obfuscated, so the name is the same on both
-   loaders).
+The overlay is blended, so it has to be drawn after the picture under it. DD collects a frame's quads in a
+`QuadBatch`, grouped by render type, then flushes them to a `DrawTarget`. `CrtOverlay` keeps a batch of its own and
+flushes it to the same target straight after DD's.
 
-DD can also draw its pictures itself at the end of the frame (its `ScreenRenderer` callback). There draws keep
-the order they are given, and the overlay goes through that callback as before. That path didn't run in the
-visual tests, so it is untested.
+- **1.21.x:** DD's target draws straight away, in the order given. DD's render type is opaque on 1.21.1, so the
+  overlay has a translucent copy of it there; from 1.21.11 on it uses DD's own.
+- **26.x:** DD's target (`SubmitTarget`) hands quads to the game's draw list, and the game draws those later,
+  grouped by render type in no fixed order. The overlay goes into the list's next orders (`order(1)`, `order(2)`),
+  which are drawn after everything in the default one. Blended types normally go through the game's transparency
+  pass there, which flattens the overlay to an even grey; DD's own render type is kept out of it.
+- **Shader packs:** up to 26.2, DD draws the displays a second time after the pack is done, so the pack doesn't
+  tint them. That goes through the same flush, so the overlay is in both draws. From 26.3 on there is no second
+  draw, so the pack tints the picture and the overlay alike (the glare is stronger and warmer under Photon).
 
-With these, a CRT on 26.3 matches 1.21.11 to within a level or two per colour channel. `DisplaySolidPhase` and
-the callback are DD client internals: like the rest of `CrtOverlay`, any failure switches the overlay off with
-a warning, and CRTs show a plain picture.
+Until 0.10.3 the overlay was drawn outside DD's passes and didn't line up with the picture under some shader packs,
+so it was switched off whenever a pack was on. With DD 1.10.13's renderer that switch is gone.
+Checked with Photon v1.4 and Complementary Reimagined r5.10.1 on NeoForge.
 
 ---
 
@@ -518,6 +515,8 @@ picture, black with a blue bar at the bottom, and CRTs should show the glass ove
 
 - Run one node at a time: four clients at once is heavy, and the first run in a new game folder also downloads
   DD's media libraries.
+- To check shader packs, put Iris, Sodium and a pack in the run folder. On NeoForge from 1.21.11 on, also set
+  `enableB3DValidationLayer = false` in its `config/neoforge-client.toml`: Iris crashes with that dev-only layer.
 - Run a node more than once before trusting a rendering fix. The 26.x draw order problem showed on some launches
   and not on others.
 - The Fabric 26.3 client sometimes dies with a native crash (exit code `0xC0000005`) while the game is still
@@ -529,7 +528,7 @@ picture, black with a blue bar at the bottom, and CRTs should show the glass ove
 - Only north-facing screens are built.
 - The harness is `com.dreamtvs.visualtest.VisualTests`. It is left out of the mod jars and only runs when
   `runVisualTest` sets the `dreamtvs.visualTest` system property.
-- The screenshot waits for the loading bar to be mid-screen, using the bar's timing in DD 1.10.11. If DD changes
+- The screenshot waits for the loading bar to be mid-screen, using the bar's timing in DD 1.10.13. If DD changes
   it, the bar may be elsewhere or out of sight in some screenshots.
 
 ### Manual checks
@@ -564,12 +563,12 @@ check the recipe in JEI or EMI, make a TV, edit the config, `/reload`, and check
 
 **Not done**
 
-- A release: jars for all six builds, with the declared dependency on `dreamdisplays`.
-- File the requests in [UPSTREAM.md](UPSTREAM.md): a protection opt-out, publishing DD's API to a Maven, and a
-  per-display video fit.
+- A release: jars for all eight builds, with the declared dependency on `dreamdisplays`.
+- File the requests in [UPSTREAM.md](UPSTREAM.md): a protection opt-out, publishing DD's API to a Maven, a
+  per-display video fit, and the hand under Photon.
 - Find out why the Fabric 26.3 dev client sometimes crashes while loading (section 6), and whether it happens
   outside the visual tests.
-- Look at tooltips, the settings screen and item icons in a client on 1.21.11 and 26.3. The visual tests cover
+- Look at tooltips, the settings screen and item icons in a client on 1.21.11, 26.3 and 26.4. The visual tests cover
   the picture on every kind of TV, and nothing else.
 - Compat recipes: playtest each source for cost (Power Grid's display modules and circuit boards especially);
   try each mod in a client (one recipe per TV in JEI or EMI, and the assembly runs on a belt); check that

@@ -1,54 +1,40 @@
 package com.dreamtvs.mixin.client;
 
-import com.dreamdisplays.libs.kotlin.jvm.functions.Function2;
-import com.dreamdisplays.platform.client.displays.DisplayScreen;
+import com.dreamdisplays.platform.client.display.screen.DisplayScreen;
+import com.dreamdisplays.platform.client.render.screen.DisplayPass;
+import com.dreamdisplays.platform.client.render.screen.QuadBatch;
+import com.dreamdisplays.platform.client.render.screen.draw.DrawTarget;
+import com.dreamdisplays.platform.client.render.screen.surface.DisplaySurface;
 import com.dreamtvs.client.CrtOverlay;
-import com.dreamtvs.client.PanelPicture;
-import com.dreamtvs.dd.ManagedTag;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.dreamtvs.client.TvSurface;
+import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Dream Displays draws a flat screen on the front face of its block box. Our TVs' glass sits behind
- * that face and may cover only part of it, so for our screens the picture is moved back onto the glass
- * ({@link PanelPicture}). DD pushes the pose before this call and pops it after, so nothing leaks.
+ * Dream Displays draws a flat screen on the front face of its block box. Our TVs' glass sits behind that face and
+ * may cover only part of it, so for our screens DD gets the glass to draw on instead ({@link TvSurface}). The CRT
+ * overlay is drawn right after DD's pictures, to the same target ({@link CrtOverlay}).
  *
- * <p>This targets DD client internals (1.10.11). If the method changes, the injects just don't apply
- * ({@code require = 0}) and the picture floats a few pixels in front of the panel instead.
+ * <p>This targets DD client internals (1.10.13). If they change, the redirects just don't apply
+ * ({@code require = 0}): the picture floats a few pixels in front of the panel, and CRTs show a plain picture.
  */
 @Pseudo
-@Mixin(targets = "com.dreamdisplays.platform.client.render.ScreenRenderer", remap = false)
+@Mixin(targets = "com.dreamdisplays.platform.client.render.screen.ScreenRenderer", remap = false)
 public abstract class ScreenRendererMixin {
-    @Inject(method = "renderScreenTexture", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
-    @SuppressWarnings("rawtypes")
-    private void dreamtvs$beginPanel(DisplayScreen screen, PoseStack stack, boolean replay, Function2 drawQuad,
-                                     CallbackInfo ci) {
-        //? if >=26.1
-        //CrtOverlay.useDrawer(drawQuad);
-        if (!PanelPicture.begin(screen.getCustomData().get(ManagedTag.KEY), screen.getFacing(), stack)) {
-            ci.cancel();
-            return;
-        }
-        int textureHeight = screen.getTextureHeight();
-        PanelPicture.setVideo(screen.getVideoContentAspect(),
-                textureHeight > 0 ? screen.getTextureWidth() / (double) textureHeight : 0.0,
-                screen.getWidth(), screen.getHeight(), screen.getRotation().getQuarterTurns());
+    @Redirect(method = "collect", require = 0, remap = false, at = @At(value = "INVOKE", remap = false,
+            target = "Lcom/dreamdisplays/platform/client/render/screen/surface/DisplaySurface$Companion;of(Lcom/dreamdisplays/platform/client/display/screen/DisplayScreen;)Lcom/dreamdisplays/platform/client/render/screen/surface/DisplaySurface;"))
+    private DisplaySurface dreamtvs$ourGlass(DisplaySurface.Companion surfaces, DisplayScreen screen, Camera camera, DisplayPass pass) {
+        return TvSurface.of(screen, surfaces.of(screen), camera);
     }
 
-    @Inject(method = "renderScreenTexture", at = @At("RETURN"), require = 0, remap = false)
-    @SuppressWarnings("rawtypes")
-    private void dreamtvs$endPanel(DisplayScreen screen, PoseStack stack, boolean replay, Function2 drawQuad,
-                                   CallbackInfo ci) {
-        PanelPicture.end(stack, screen.getFacing(), screen.getWidth(), screen.getHeight());
-    }
-
-    /** Both {@code render} overloads: once DD has flushed its pictures, draw what goes on top of them. */
-    @Inject(method = "render", at = @At("TAIL"), require = 0, remap = false)
-    private void dreamtvs$afterScreens(CallbackInfo ci) {
-        CrtOverlay.flush();
+    /** There are several {@code render} methods, and a plain name would only match the first: hence the {@code *}. */
+    @Redirect(method = "render*", require = 0, remap = false, at = @At(value = "INVOKE", remap = false,
+            target = "Lcom/dreamdisplays/platform/client/render/screen/QuadBatch;flush(Lcom/dreamdisplays/platform/client/render/screen/draw/DrawTarget;)V"))
+    private void dreamtvs$overlayAfterPictures(QuadBatch pictures, DrawTarget target) {
+        pictures.flush(target);
+        CrtOverlay.flush(target);
     }
 }
